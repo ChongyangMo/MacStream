@@ -1,0 +1,7 @@
+[connection]
+host=auto
+port=7300
+token=
+
+[input]
+ctrl_as_command=1
