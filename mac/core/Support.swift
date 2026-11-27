@@ -64,6 +64,7 @@ struct Config: Codable {
     var virtualDisplay: Bool = true
     /// 登录 Mac 后自动启动（通过 SMAppService 注册为登录项，可在“系统设置 → 通用 → 登录项”中关闭）。
     var launchAtLogin: Bool = false
+    var trayEnabled: Bool = true
 
     init() {}
 
@@ -79,6 +80,7 @@ struct Config: Codable {
         maxQP = try c.decodeIfPresent(Int.self, forKey: .maxQP) ?? d.maxQP
         virtualDisplay = try c.decodeIfPresent(Bool.self, forKey: .virtualDisplay) ?? d.virtualDisplay
         launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? d.launchAtLogin
+        trayEnabled = try c.decodeIfPresent(Bool.self, forKey: .trayEnabled) ?? d.trayEnabled
     }
 
     static let url = FileManager.default.homeDirectoryForCurrentUser

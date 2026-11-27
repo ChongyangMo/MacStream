@@ -8,11 +8,16 @@ final class SettingsController: NSWindowController {
     private let quality = NSTextField()
     private let lossless = NSButton(checkboxWithTitle: "静止画面无损", target: nil, action: nil)
     private let virtualDisplay = NSButton(checkboxWithTitle: "匹配客户端显示器", target: nil, action: nil)
-    private let launchAtLogin = NSButton(checkboxWithTitle: "登录时启动", target: nil, action: nil)
+    private let launchAtLogin: NSButton
+    private let tray: NSButton
 
-    init(config: Config) {
+    init(config: Config, menuBar: MenuBarController) {
         self.config = config
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 370, height: 302),
+        launchAtLogin = NSButton(checkboxWithTitle: "开机自启动", target: menuBar,
+                                 action: #selector(MenuBarController.toggleLaunchAtLogin))
+        tray = NSButton(checkboxWithTitle: "托盘常驻", target: menuBar,
+                        action: #selector(MenuBarController.toggleTray))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 370, height: 334),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "MacStream"
         window.isReleasedWhenClosed = false
@@ -25,7 +30,7 @@ final class SettingsController: NSWindowController {
         quality.setAccessibilityLabel("量化上限")
         lossless.state = config.losslessStatic ? .on : .off
         virtualDisplay.state = config.virtualDisplay ? .on : .off
-        launchAtLogin.state = config.launchAtLogin ? .on : .off
+        launchAtLogin.allowsMixedState = true
         let grid = NSGridView(views: [
             [NSTextField(labelWithString: "帧率上限"), fps],
             [NSTextField(labelWithString: "码率（Mbps，0 自动）"), bitrate],
@@ -44,11 +49,11 @@ final class SettingsController: NSWindowController {
         let save = NSButton(title: "保存并重启", target: self, action: #selector(saveSettings))
         save.bezelStyle = .rounded
         save.keyEquivalent = "\r"
-        let stack = NSStackView(views: [grid, lossless, virtualDisplay, launchAtLogin, save])
+        let stack = NSStackView(views: [grid, lossless, virtualDisplay, launchAtLogin, tray, save])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
-        stack.setCustomSpacing(20, after: launchAtLogin)
+        stack.setCustomSpacing(20, after: tray)
         stack.translatesAutoresizingMaskIntoConstraints = false
         grid.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         window.contentView?.addSubview(stack)
@@ -65,26 +70,12 @@ final class SettingsController: NSWindowController {
 
     required init?(coder: NSCoder) { fatalError("不支持从归档创建设置窗口") }
 
+    func updateBackgroundOptions(launchAtLogin: NSControl.StateValue, trayEnabled: NSControl.StateValue) {
+        self.launchAtLogin.state = launchAtLogin
+        tray.state = trayEnabled
+    }
+
     func show() {
-        if NSApp.mainMenu == nil {
-            let main = NSMenu()
-            let applicationItem = NSMenuItem()
-            applicationItem.submenu = NSMenu(title: "MacStream")
-            applicationItem.submenu?.addItem(withTitle: "退出 MacStream", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-            main.addItem(applicationItem)
-            let editItem = NSMenuItem()
-            editItem.submenu = NSMenu(title: "编辑")
-            for (title, action, key) in [
-                ("剪切", #selector(NSText.cut(_:)), "x"),
-                ("复制", #selector(NSText.copy(_:)), "c"),
-                ("粘贴", #selector(NSText.paste(_:)), "v"),
-                ("全选", #selector(NSText.selectAll(_:)), "a"),
-            ] {
-                editItem.submenu?.addItem(withTitle: title, action: action, keyEquivalent: key)
-            }
-            main.addItem(editItem)
-            NSApp.mainMenu = main
-        }
         showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -112,7 +103,6 @@ final class SettingsController: NSWindowController {
             updated.maxQP = qualityValue
             updated.losslessStatic = lossless.state == .on
             updated.virtualDisplay = virtualDisplay.state == .on
-            updated.launchAtLogin = launchAtLogin.state == .on
             try updated.save()
             do {
                 try AppRelaunch.schedule()

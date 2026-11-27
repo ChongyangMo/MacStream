@@ -30,10 +30,13 @@ require(menu.item(at: 2)?.title == "开始串流", "停止后的菜单状态错�
 menu.performActionForItem(at: 2)
 require(session.status().enabled, "开始串流未恢复接入")
 
-let settings = SettingsController(config: config)
-settings.show()
+controller.menuNeedsUpdate(menu)
+require(menu.item(withTitle: "开机自启动")?.target === controller, "缺少开机自启动菜单")
+require(menu.item(withTitle: "托盘常驻")?.state == .on, "缺少托盘常驻菜单")
+menu.performActionForItem(at: menu.indexOfItem(withTitle: "设置…"))
 RunLoop.current.run(until: Date().addingTimeInterval(0.3))
-let window = settings.window!
+let window = app.windows.first { $0.windowController is SettingsController }!
+let settings = window.windowController as! SettingsController
 let content = window.contentView!
 content.layoutSubtreeIfNeeded()
 let fields = descendants(content).compactMap { $0 as? NSTextField }.filter(\.isEditable)
