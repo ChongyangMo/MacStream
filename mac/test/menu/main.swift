@@ -33,9 +33,18 @@ require(session.status().enabled, "开始串流未恢复接入")
 controller.menuNeedsUpdate(menu)
 require(menu.item(withTitle: "开机自启动")?.target === controller, "缺少开机自启动菜单")
 require(menu.item(withTitle: "托盘常驻")?.state == .on, "缺少托盘常驻菜单")
-menu.performActionForItem(at: menu.indexOfItem(withTitle: "设置…"))
+controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+require((item.menu === menu) == config.trayEnabled, "启动后托盘菜单与配置不一致")
+require(controller.applicationShouldTerminateAfterLastWindowClosed(app) == !config.trayEnabled,
+        "关闭最后一个窗口的行为与托盘设置不一致")
+if config.trayEnabled {
+    menu.performActionForItem(at: menu.indexOfItem(withTitle: "设置…"))
+} else {
+    require(!item.isVisible, "关闭托盘后图标仍然可见")
+}
 RunLoop.current.run(until: Date().addingTimeInterval(0.3))
 let window = app.windows.first { $0.windowController is SettingsController }!
+require(window.isVisible, "设置窗口未显示")
 let settings = window.windowController as! SettingsController
 let content = window.contentView!
 content.layoutSubtreeIfNeeded()
